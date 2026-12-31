@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BiteDash — Food Delivery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: { 50:'#fff5f0', 100:'#ffe7d9', 200:'#ffccb0', 300:'#ffa87a', 400:'#ff7a3d', 500:'#ff5a1f', 600:'#f03e0a', 700:'#c72d08' },
+            ink: '#1c1917'
+          },
+          boxShadow: {
+            card: '0 8px 24px -10px rgba(28,25,23,0.12)',
+            float: '0 18px 40px -12px rgba(240,62,10,0.42)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .fade-up { animation: fadeUp .35s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes pop { 0%{transform:scale(.85)} 60%{transform:scale(1.12)} 100%{transform:scale(1)} }
+    .pop { animation: pop .28s ease; }
+    .fav-btn.active { color: #f43f5e; }
+    .fav-btn.active svg { fill: currentColor; }
+    .sheet { transition: transform .32s cubic-bezier(.22,1,.36,1); transform: translateY(100%); }
+    .sheet.open { transform: translateY(0); }
+    .toast { transition: opacity .25s ease, transform .25s ease; transform: translate(-50%, -14px); opacity: 0; pointer-events: none; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  </style>
+</head>
+<body class="min-h-screen bg-stone-100 lg:bg-gradient-to-br lg:from-orange-50 lg:via-rose-50 lg:to-amber-50 flex items-center justify-center lg:p-8 antialiased selection:bg-brand-200">
+
+  <!-- Phone shell -->
+  <div class="app-shell relative w-full max-w-[430px] h-[100dvh] lg:h-[860px] bg-white lg:rounded-[42px] lg:shadow-[0_35px_90px_-25px_rgba(124,45,18,.32)] lg:ring-[10px] lg:ring-stone-900 overflow-hidden flex flex-col">
+
+    <!-- Status bar -->
+    <div class="shrink-0 h-11 px-7 flex items-center justify-between text-[13px] font-bold text-ink bg-white z-20">
+      <span class="tabular-nums">9:41</span>
+      <div class="w-20 h-5 bg-stone-900 rounded-full lg:block hidden"></div>
+      <div class="flex items-center gap-1.5 text-ink">
+        <i data-lucide="signal" class="w-4 h-4" stroke-width="2.4"></i>
+        <i data-lucide="wifi" class="w-4 h-4" stroke-width="2.4"></i>
+        <i data-lucide="battery-full" class="w-5 h-5" stroke-width="2.2"></i>
+      </div>
+    </div>
+
+    <!-- Scrollable content -->
+    <main id="main" class="flex-1 overflow-y-auto no-scrollbar pb-32">
+
+      <!-- Header -->
+      <header class="px-5 pt-2 pb-3 flex items-start justify-between gap-3">
+        <button id="location-btn" class="text-left group active:opacity-70 transition">
+          <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-500">Deliver to</p>
+          <div class="flex items-center gap-1 mt-0.5">
+            <span id="location-label" class="text-[17px] font-extrabold text-ink tracking-tight">Downtown, SF</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-stone-400 group-hover:text-brand-500 transition"></i>
+          </div>
+        </button>
+        <div class="flex items-center gap-2.5">
+          <button id="notif-btn" aria-label="Notifications" class="relative w-10 h-10 rounded-full bg-stone-100 hover:bg-brand-50 flex items-center justify-center text-stone-600 transition active:scale-95">
+            <i data-lucide="bell" class="w-[18px] h-[18px]"></i>
+            <span class="absolute top-2 right-2.5 w-2 h-2 bg-brand-500 rounded-full ring-2 ring-white"></span>
+          </button>
+          <button id="avatar-btn" aria-label="Profile" class="w-10 h-10 rounded-full bg-gradient-to-br from-brand-400 to-rose-500 text-white font-extrabold text-sm flex items-center justify-center shadow-sm ring-2 ring-white active:scale-95 transition">AM</button>
+        </div>
+      </header>
+
+      <!-- Search -->
+      <div id="search-wrap" class="px-5 pb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="flex-1 h-12 bg-stone-100/90 rounded-2xl px-4 flex items-center gap-2.5 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-400/60 transition">
+            <i data-lucide="search" class="w-[18px] h-[18px] text-stone-400 shrink-0"></i>
+            <input id="search-input" type="search" placeholder="Search restaurants, dishes..." class="w-full bg-transparent text-sm font-medium text-ink placeholder:text-stone-400 outline-none" />
+          </div>
+          <button id="filter-btn" aria-label="Filters" class="h-12 w-12 rounded-2xl bg-ink text-white flex items-center justify-center shadow-sm active:scale-95 transition relative">
+            <i data-lucide="sliders-horizontal" class="w-[18px] h-[18px]"></i>
+            <span id="filter-dot" class="hidden absolute top-2 right-2 w-2 h-2 bg-brand-400 rounded-full"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic view -->
+      <div id="view" class="fade-up"></div>
+    </main>
+
+    <!-- Floating cart bar -->
+    <div id="cart-bar" class="hidden absolute left-4 right-4 bottom-[86px] z-20">
+      <button id="cart-open" class="w-full h-14 px-4 rounded-2xl bg-ink text-white shadow-float flex items-center justify-between active:scale-[.98] transition">
+        <span class="flex items-center gap-3">
+          <span class="relative w-8 h-8 rounded-xl bg-brand-500 flex items-center justify-center">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span id="cart-count" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-brand-600 text-[10px] font-extrabold flex items-center justify-center">1</span>
+          </span>
+          <span id="cart-subtotal" class="text-sm font-bold tabular-nums">$0.00</span>
+        </span>
+        <span class="flex items-center gap-1.5 text-sm font-bold">
+          View cart <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </span>
+      </button>
+    </div>
+
+    <!-- Bottom navigation -->
+    <nav class="absolute bottom-0 inset-x-0 h-[76px] bg-white/95 backdrop-blur-md border-t border-stone-100 z-20 flex items-stretch justify-around px-2 pb-2 pt-1.5">
+      <button data-tab="home" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition active:scale-95">
+        <i data-lucide="house" class="w-[21px] h-[21px]"></i>
+        <span class="text-[10px] font-bold">Home</span>
+      </button>
+      <button data-tab="browse" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition active:scale-95">
+        <i data-lucide="compass" class="w-[21px] h-[21px]"></i>
+        <span class="text-[10px] font-bold">Browse</span>
+      </button>
+      <button data-tab="orders" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition active:scale-95">
+        <i data-lucide="receipt-text" class="w-[21px] h-[21px]"></i>
+        <span class="text-[10px] font-bold">Orders</span>
+      </button>
+      <button data-tab="profile" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition active:scale-95">
+        <i data-lucide="user" class="w-[21px] h-[21px]"></i>
+        <span class="text-[10px] font-bold">Profile</span>
+      </button>
+    </nav>
+
+    <!-- Bottom sheet -->
+    <div id="sheet-overlay" class="absolute inset-0 z-30 hidden">
+      <div id="sheet-backdrop" class="absolute inset-0 bg-stone-900/45 backdrop-blur-[2px] opacity-0 transition-opacity duration-300"></div>
+      <div id="sheet" class="sheet absolute bottom-0 inset-x-0 max-h-[82%] bg-white rounded-t-[30px] shadow-2xl flex flex-col overflow-hidden">
+        <div class="w-10 h-1 bg-stone-200 rounded-full mx-auto mt-3 mb-1 shrink-0"></div>
+        <div id="sheet-content" class="overflow-y-auto no-scrollbar px-5 pb-7 pt-2"></div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast absolute top-14 left-1/2 z-40 px-4 py-2.5 rounded-full bg-ink text-white text-xs font-bold shadow-lg whitespace-nowrap flex items-center gap-2">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-text"></span>
+    </div>
+  </div>
+
+  <script>
+    /* ---------------- Data ---------------- */
+    const categories = [
+      { name:'All', emoji:'✨' }, { name:'Burgers', emoji:'🍔' }, { name:'Pizza', emoji:'🍕' },
+      { name:'Sushi', emoji:'🍣' }, { name:'Healthy', emoji:'🥗' }, { name:'Desserts', emoji:'🧁' },
+      { name:'Coffee', emoji:'☕' }, { name:'Asian', emoji:'🍜' }, { name:'Mexican', emoji:'🌮' }
+    ];
+
+    const restaurants = [
+      { id:'r1', name:'Smash & Sizzle', cuisine:'Burgers · American', tags:['Burgers','American'], rating:4.9, reviews:'1.2k', min:15, max:25, fee:0, badge:'Free delivery', emoji:'🍔', grad:'from-amber-400 to-orange-500', img:'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=320&q=80', promo:true },
+      { id:'r2', name:'Napoli Fire Pizza', cuisine:'Pizza · Italian', tags:['Pizza','Italian'], rating:4.8, reviews:'980+', min:20, max:30, fee:1.99, badge:'20% off', emoji:'🍕', grad:'from-red-400 to-rose-500', img:'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=320&q=80', promo:true },
+      { id:'r3', name:'Koi Sushi House', cuisine:'Sushi · Japanese', tags:['Sushi','Asian','Japanese'], rating:4.9, reviews:'2.4k', min:25, max:35, fee:0, badge:'Free delivery', emoji:'🍣', grad:'from-rose-400 to-pink-500', img:'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=320&q=80', promo:false },
+      { id:'r4', name:'Green Bowl Co.', cuisine:'Healthy · Salads', tags:['Healthy','Salads'], rating:4.7, reviews:'640', min:10, max:20, fee:0, badge:'Fast', emoji:'🥗', grad:'from-emerald-400 to-teal-500', img:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=320&q=80', promo:false },
+      { id:'r5', name:'Sweet Tooth Bakery', cuisine:'Desserts · Bakery', tags:['Desserts','Bakery'], rating:4.8, reviews:'1.1k', min:15, max:25, fee:2.49, badge:'Top rated', emoji:'🧁', grad:'from-pink-400 to-fuchsia-500', img:'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=320&q=80', promo:false },
+      { id:'r6', name:'The Daily Grind', cuisine:'Coffee · Café', tags:['Coffee','Desserts'], rating:4.6, reviews:'430', min:5, max:15, fee:0, badge:'Fastest', emoji:'☕', grad:'from-amber-300 to-yellow-500', img:'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=320&q=80', promo:false },
+      { id:'r7', name:'Ramen Republic', cuisine:'Asian · Noodles', tags:['Asian','Japanese'], rating:4.9, reviews:'1.7k', min:20, max:30, fee:1.49, badge:'Top rated', emoji:'🍜', grad:'from-orange-400 to-red-500', img:'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=320&q=80', promo:true },
+      { id:'r8', name:'Taco Fiesta', cuisine:'Mexican · Tacos', tags:['Mexican'], rating:4.7, reviews:'890', min:15, max:25, fee:0, badge:'Free delivery', emoji:'🌮', grad:'from-lime-400 to-emerald-500', img:'https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?w=320&q=80', promo:false }
+    ];
+
+    const reorder = [
+      { id:'o1', name:'Double Smash Burger', vendor:'Smash & Sizzle', price:12.49, emoji:'🍔', grad:'from-amber-400 to-orange-500' },
+      { id:'o2', name:'Spicy Tuna Roll', vendor:'Koi Sushi House', price:14.90, emoji:'🍣', grad:'from-rose-400 to-pink-500' },
+      { id:'o3', name:'Iced Oat Latte', vendor:'The Daily Grind', price:5.50, emoji:'☕', grad:'from-amber-300 to-yellow-500' }
+    ];
+
+    const promos = [
+      { tag:'LIMITED OFFER', title:'Free delivery on your first 3 orders', sub:'Use code FIRSTBITE at checkout', code:'FIRSTBITE', emoji:'🛵', grad:'from-brand-500 via-orange-500 to-rose-500', dot:'bg-brand-500' },
+      { tag:'TONIGHT ONLY', title:'20% off late-night cravings', sub:'Valid until 11 PM · code NIGHTOWL', code:'NIGHTOWL', emoji:'🌙', grad:'from-violet-600 via-purple-500 to-fuchsia-500', dot:'bg-violet-500' },
+      { tag:'SUSHI LOVERS', title:'Buy 1 Get 1 on select rolls', sub:'Participating Japanese kitchens', code:'ROLLON', emoji:'🍣', grad:'from-emerald-500 via-teal-500 to-cyan-500', dot:'bg-emerald-500' }
+    ];
+
+    const addresses = [
+      { label:'Home', line:'245 Market St, Apt 4B · Downtown, SF', icon:'home' },
+      { label:'Work', line:'505 Howard St, Floor 8 · SoMa, SF', icon:'briefcase' },
+      { label:'Gym', line:'88 3rd St · Financial District, SF', icon:'dumbbell' }
+    ];
+
+    /* ---------------- State ---------------- */
+    const state = {
+      tab:'home', category:'All', query:'', sort:'recommended',
+      freeOnly:false, favOnly:false, favorites:new Set(['r1','r3']),
+      cart:[], promoIndex:0, address:0, activeOrder:false
+    };
+
+    const $ = (s) => document.querySelector(s);
+    const money = (n) => '$' + n.toFixed(2);
+    const icon = (name, cls='w-4 h-4') => `<i data-lucide="${name}" class="${cls}"></i>`;
+    const refreshIcons = () => lucide.createIcons();
+
+    let toastTimer;
+    function toast(msg) {
+      $('#toast-text').textContent = msg;
+      $('#toast').classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 2200);
+    }
+
+    /* ---------------- Filtering ---------------- */
+    function getFiltered() {
+      const q = state.query.trim().toLowerCase();
+      let list = restaurants.filter(r => {
+        if (state.category !== 'All' && !r.tags.includes(state.category)) return false;
+        if (state.freeOnly && r.fee !== 0) return false;
+        if (state.favOnly && !state.favorites.has(r.id)) return false;
+        if (q && !(r.name + ' ' + r.cuisine + ' ' + r.tags.join(' ')).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (state.sort === 'rating') list.sort((a,b) => b.rating - a.rating);
+      if (state.sort === 'fastest') list.sort((a,b) => a.min - b.min);
+      if (state.sort === 'fee') list.sort((a,b) => a.fee - b.fee);
+      return list;
+    }
+
+    /* ---------------- Components ---------------- */
+    function categoryRow() {
+      return `<div class="flex gap-2.5 overflow-x-auto no-scrollbar px-5 pb-4">
+        ${categories.map(c => {
+          const active = state.category === c.name;
+          return `<button data-cat="${c.name}" class="cat-btn shrink-0 flex items-center gap-1.5 px-3.5 h-10 rounded-full text-[13px] font-bold transition active:scale-95 ${active ? 'bg-ink text-white shadow-sm' : 'bg-stone-100 text-stone-600 hover:bg-brand-50 hover:text-brand-600'}">
+            <span class="text-base leading-none">${c.emoji}</span>${c.name}
+          </button>`;
+        }).join('')}
+      </div>`;
+    }
+
+    function promoCarousel() {
+      const p = promos[state.promoIndex];
+      return `<section class="px-5 pb-5">
+        <div class="relative overflow-hidden rounded-[26px] bg-gradient-to-br ${p.grad} p-5 text-white shadow-card min-h-[164px] flex flex-col justify-between fade-up" id="promo-card">
+          <div class="absolute -right-8 -top-10 w-40 h-40 rounded-full bg-white/15 blur-2xl"></div>
+          <div class="absolute -left-10 -bottom-12 w-36 h-36 rounded-full bg-black/10 blur-2xl"></div>
+          <div class="relative flex items-start justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-[10px] font-extrabold tracking-wider">${p.tag}</span>
+            <span class="text-5xl drop-shadow-lg -mt-2 -mr-1">${p.emoji}</span>
+          </div>
+          <div class="relative mt-3">
+            <h2 class="text-[21px] font-extrabold leading-tight tracking-tight max-w-[240px]">${p.title}</h2>
+            <div class="mt-3 flex items-center justify-between">
+              <p class="text-[11px] font-medium text-white/85">${p.sub}</p>
+              <button data-code="${p.code}" class="code-btn shrink-0 ml-2 px-3 py-1.5 rounded-xl bg-white text-[11px] font-extrabold text-stone-900 active:scale-95 transition">Copy</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-center gap-1.5 mt-3">
+          ${promos.map((_,i) => `<button data-promo="${i}" class="promo-dot h-1.5 rounded-full transition-all ${i===state.promoIndex ? 'w-5 bg-ink' : 'w-1.5 bg-stone-300'}"></button>`).join('')}
+        </div>
+      </section>`;
+    }
+
+    function restaurantCard(r) {
+      const fav = state.favorites.has(r.id);
+      const feeText = r.fee === 0 ? '<span class="text-emerald-600 font-bold">Free delivery</span>' : `${money(r.fee)} delivery`;
+      return `<article class="group flex gap-3.5 p-3 rounded-[22px] bg-white hover:bg-stone-50/80 border border-stone-100/90 shadow-card transition fade-up">
+        <div class="relative w-[104px] h-[104px] shrink-0 rounded-[17px] overflow-hidden bg-gradient-to-br ${r.grad} flex items-center justify-center">
+          <img src="${r.img}" alt="${r.name}" loading="lazy" onerror="this.style.display='none'"
+               class="absolute inset-0 w-full h-full object-cover opacity-95 group-hover:scale-105 transition duration-500" />
+          <span class="relative text-4xl drop-shadow-md pointer-events-none opacity-0">${r.emoji}</span>
+          ${r.badge ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-white/95 text-[9px] font-extrabold text-ink shadow-sm backdrop-blur-sm">${r.badge}</span>` : ''}
+          <button data-fav="${r.id}" aria-label="Favorite ${r.name}" class="fav-btn ${fav ? 'active' : ''} absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-stone-400 shadow-sm active:scale-90 transition">
+            ${icon('heart','w-3.5 h-3.5')}
+          </button>
+        </div>
+        <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-[15px] font-extrabold text-ink truncate tracking-tight">${r.name}</h3>
+              <span class="shrink-0 flex items-center gap-0.5 text-[11px] font-extrabold text-ink">
+                ${icon('star','w-3 h-3 fill-amber-400 text-amber-400')} ${r.rating}
+              </span>
+            </div>
+            <p class="text-[12px] text-stone-400 font-medium truncate mt-0.5">${r.cuisine} <span class="text-stone-300">·</span> ${r.reviews} reviews</p>
+          </div>
+          <div class="flex items-end justify-between gap-2 mt-2">
+            <div class="text-[11.5px] text-stone-500 font-medium leading-relaxed">
+              <span class="flex items-center gap-1 text-ink font-bold">${icon('clock','w-3 h-3 text-stone-400')} ${r.min}–${r.max} min</span>
+              <span>${feeText}</span>
+            </div>
+            <button data-add="${r.id}" aria-label="Quick add from ${r.name}" class="w-8 h-8 rounded-full bg-brand-50 text-brand-600 hover:bg-brand-500 hover:text-white flex items-center justify-center active:scale-90 transition shadow-sm">
+              ${icon('plus','w-4 h-4')}
+            </button>
+          </div>
+        </div>
+      </article>`;
+    }
+
+    function restaurantList(title, subtitle) {
+      const list = getFiltered();
+      return `<section class="px-5 pb-6">
+        <div class="flex items-end justify-between mb-3.5">
+          <div>
+            <h2 class="text-[18px] font-extrabold text-ink tracking-tight">${title}</h2>
+            <p class="text-[12px] text-stone-400 font-medium mt-0.5">${subtitle || list.length + ' places delivering near you'}</p>
+          </div>
+          <button id="sort-pill" class="flex items-center gap-1 text-[12px] font-bold text-brand-600 bg-brand-50 px-2.5 py-1.5 rounded-full active:scale-95 transition">
+            ${icon('arrow-down-up','w-3.5 h-3.5')} Sort
+          </button>
+        </div>
+        ${list.length
+          ? `<div class="space-y-3">${list.map(restaurantCard).join('')}</div>`
+          : `<div class="text-center py-12 px-6">
+               <div class="w-16 h-16 rounded-3xl bg-stone-100 flex items-center justify-center mx-auto text-3xl">🍽️</div>
+               <p class="mt-4 font-extrabold text-ink">No restaurants found</p>
+               <p class="text-xs text-stone-400 mt-1">Try another search or clear your filters.</p>
+               <button id="reset-btn" class="mt-4 px-5 py-2.5 rounded-full bg-ink text-white text-xs font-bold active:scale-95 transition">Reset filters</button>
+             </div>`}
+      </section>`;
+    }
+
+    /* ---------------- Views ---------------- */
+    function homeView() {
+      return `
+        ${categoryRow()}
+        ${promoCarousel()}
+        <section class="pb-5">
+          <div class="px-5 flex items-center justify-between mb-3">
+            <h2 class="text-[18px] font-extrabold text-ink tracking-tight">Order again</h2>
+            <button data-tab-link="browse" class="text-[12px] font-bold text-brand-600 flex items-center gap-0.5">See all ${icon('chevron-right','w-3.5 h-3.5')}</button>
+          </div>
+          <div class="flex gap-3 overflow-x-auto no-scrollbar px-5 pb-1">
+            ${reorder.map(item => `<div class="shrink-0 w-[156px] rounded-[20px] bg-stone-50 border border-stone-100 p-2.5 relative fade-up">
+              <div class="h-[88px] rounded-[14px] bg-gradient-to-br ${item.grad} relative overflow-hidden flex items-center justify-center">
+                <span class="text-4xl drop-shadow">${item.emoji}</span>
+                <button data-add-item="${item.id}" aria-label="Add ${item.name}" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-white text-ink shadow flex items-center justify-center active:scale-90 transition">${icon('plus','w-3.5 h-3.5')}</button>
+              </div>
+              <p class="mt-2.5 text-[12.5px] font-extrabold text-ink truncate">${item.name}</p>
+              <p class="text-[11px] text-stone-400 truncate">${item.vendor}</p>
+              <p class="text-[12px] font-bold text-ink mt-1 tabular-nums">${money(item.price)}</p>
+            </div>`).join('')}
+          </div>
+        </section>
+        ${restaurantList('Popular near you', 'Curated picks based on your taste')}
+      `;
+    }
+
+    function browseView() {
+      return `
+        ${categoryRow()}
+        <section class="px-5 pb-5">
+          <h2 class="text-[18px] font-extrabold text-ink tracking-tight mb-3">What are you craving?</h2>
+          <div class="grid grid-cols-4 gap-2.5">
+            ${categories.slice(1).map(c => `<button data-cat="${c.name}" class="cat-btn flex flex-col items-center justify-center gap-1.5 py-3 rounded-2xl border transition active:scale-95 ${state.category===c.name ? 'border-brand-500 bg-brand-50' : 'border-stone-100 bg-stone-50/70'}">
+              <span class="text-2xl">${c.emoji}</span>
+              <span class="text-[10.5px] font-bold ${state.category===c.name ? 'text-brand-600' : 'text-stone-600'}">${c.name}</span>
+            </button>`).join('')}
+          </div>
+        </section>
+        ${restaurantList('Explore restaurants', null)}
+      `;
+    }
+
+    function ordersView() {
+      return `<section class="px-5 pt-2 pb-8 space-y-5">
+        <div>
+          <h1 class="text-[24px] font-extrabold text-ink tracking-tight">Your orders</h1>
+          <p class="text-[12px] text-stone-400 font-medium mt-0.5">Track active deliveries and revisit favorites</p>
+        </div>
+        ${state.activeOrder ? `
+          <div class="rounded-[24px] bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-5 shadow-card fade-up">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-full bg-white/20 text-[10px] font-extrabold tracking-wide">ORDER CONFIRMED</span>
+              <span class="text-xs font-bold opacity-90">#BD-8492</span>
+            </div>
+            <h3 class="text-lg font-extrabold mt-3">Smash & Sizzle</h3>
+            <p class="text-xs text-white/85 mt-1">Arriving in <strong>18–25 min</strong> · Alex is picking up your order</p>
+            <div class="mt-4 flex items-center gap-1.5">
+              ${['Confirmed','Preparing','On the way','Delivered'].map((s,i) => `<div class="flex-1">
+                <div class="h-1.5 rounded-full ${i<2 ? 'bg-white' : 'bg-white/30'}"></div>
+                <p class="text-[9px] font-bold mt-1.5 ${i<2 ? 'text-white' : 'text-white/60'}">${s}</p>
+              </div>`).join('')}
+            </div>
+          </div>` : `
+          <div class="rounded-[24px] bg-stone-50 border border-stone-100 p-5 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center">${icon('shopping-bag','w-6 h-6')}</div>
+            <div>
+              <p class="text-sm font-extrabold text-ink">No active deliveries</p>
+              <p class="text-xs text-stone-400 mt-0.5">Your next delicious meal is one tap away.</p>
+            </div>
+          </div>`}
+        <div>
+          <h2 class="text-[15px] font-extrabold text-ink mb-3">Past orders</h2>
+          <div class="space-y-3">
+            ${[
+              { vendor:'Koi Sushi House', items:'Spicy Tuna Roll, Miso Soup', date:'Yesterday · 7:42 PM', total:24.80, emoji:'🍣', grad:'from-rose-400 to-pink-500' },
+              { vendor:'Smash & Sizzle', items:'2× Double Smash Burger, Fries', date:'Oct 18 · 1:15 PM', total:31.47, emoji:'🍔', grad:'from-amber-400 to-orange-500' },
+              { vendor:'The Daily Grind', items:'Iced Oat Latte, Croissant', date:'Oct 16 · 9:04 AM', total:11.20, emoji:'☕', grad:'from-amber-300 to-yellow-500' }
+            ].map(o => `<div class="flex items-center gap-3.5 p-3 rounded-[20px] bg-white border border-stone-100 shadow-card">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${o.grad} flex items-center justify-center text-2xl shrink-0">${o.emoji}</div>
+              <div class="flex-1 min-w-0">
+                <p class="text-[13.5px] font-extrabold text-ink truncate">${o.vendor}</p>
+                <p class="text-[11px] text-stone-400 truncate">${o.items}</p>
+                <p class="text-[10px] text-stone-400 mt-0.5">${o.date}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-[13px] font-extrabold text-ink tabular-nums">${money(o.total)}</p>
+                <button data-reorder="${o.vendor}" class="reorder-btn mt-1 text-[10.5px] font-bold text-brand-600">Reorder</button>
+              </div>
+            </div>`).join('')}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    function profileView() {
+      return `<section class="px-5 pt-2 pb-8 space-y-5">
+        <h1 class="text-[24px] font-extrabold text-ink tracking-tight">Profile</h1>
+        <div class="rounded-[24px] bg-gradient-to-br from-brand-500 to-rose-500 p-5 text-white shadow-card flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center font-extrabold text-xl ring-2 ring-white/40">AM</div>
+          <div class="flex-1">
+            <p class="text-lg font-extrabold">Alex Morgan</p>
+            <p class="text-xs text-white/85">alex.morgan@email.com</p>
+            <p class="text-[10px] font-bold mt-1.5 inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full">${icon('crown','w-3 h-3')} BiteDash Plus member</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          ${[['24','Orders',icon('receipt-text','w-4 h-4 text-brand-500')],['$86','Saved',icon('wallet','w-4 h-4 text-emerald-500')],['4.9','Rating',icon('star','w-4 h-4 text-amber-400')]].map(([n,l,ic]) => `<div class="rounded-2xl bg-stone-50 border border-stone-100 p-3 text-center">
+            ${ic}<p class="text-lg font-extrabold text-ink mt-1.5">${n}</p><p class="text-[10.5px] font-semibold text-stone-400">${l}</p>
+          </div>`).join('')}
+        </div>
+        <div class="rounded-[22px] bg-white border border-stone-100 shadow-card divide-y divide-stone-100 overflow-hidden">
+          ${[
+            ['map-pin','Saved addresses','2 addresses'],
+            ['credit-card','Payment methods','Visa •••• 4242'],
+            ['ticket-percent','Promotions & codes','3 available'],
+            ['bell','Notifications','On'],
+            ['settings','Settings',''],
+            ['circle-help','Help & support','']
+          ].map(([ic,title,sub]) => `<button class="menu-row w-full flex items-center gap-3.5 px-4 py-3.5 text-left hover:bg-stone-50 active:bg-stone-100 transition">
+            <span class="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">${icon(ic,'w-[18px] h-[18px]')}</span>
+            <span class="flex-1 text-[13.5px] font-bold text-ink">${title}</span>
+            <span class="text-[11px] text-stone-400 font-medium">${sub}</span>
+            ${icon('chevron-right','w-4 h-4 text-stone-300')}
+          </button>`).join('')}
+        </div>
+        <p class="text-center text-[11px] text-stone-400 font-medium pt-2">BiteDash v2.4.0 · Made with 🧡</p>
+      </section>`;
+    }
+
+    function render() {
+      $('#view').innerHTML = state.tab === 'home' ? homeView()
+        : state.tab === 'browse' ? browseView()
+        : state.tab === 'orders' ? ordersView() : profileView();
+
+      $('#search-wrap').style.display = (state.tab === 'home' || state.tab === 'browse') ? '' : 'none';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.classList.toggle('text-brand-600', active);
+        btn.classList.toggle('text-stone-400', !active);
+        btn.querySelector('span').classList.toggle('text-brand-600', active);
+      });
+      refreshIcons();
+    }
+
+    /* ---------------- Cart ---------------- */
+    function addToCart(item) {
+      const found = state.cart.find(c => c.id === item.id);
+      if (found) found.qty++;
+      else state.cart.push({ ...item, qty: 1 });
+      updateCartBar();
+      toast(`Added ${item.name} to bag`);
+    }
+    function cartTotals() {
+      const count = state.cart.reduce((s,i) => s + i.qty, 0);
+      const subtotal = state.cart.reduce((s,i) => s + i.qty * i.price, 0);
+      return { count, subtotal, fee: subtotal >= 25 ? 0 : 1.99 };
+    }
+    function updateCartBar() {
+      const { count, subtotal } = cartTotals();
+      const bar = $('#cart-bar');
+      if (count > 0) {
+        bar.classList.remove('hidden');
+        $('#cart-count').textContent = count;
+        $('#cart-subtotal').textContent = money(subtotal);
+      } else bar.classList.add('hidden');
+    }
+    function openCart() {
+      const { count, subtotal, fee } = cartTotals();
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-ink">Your bag</h2>
+            <p class="text-xs text-stone-400">${count} item${count===1?'':'s'} from BiteDash kitchens</p>
+          </div>
+          <button data-close-sheet class="w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center text-stone-500">${icon('x','w-4 h-4')}</button>
+        </div>
+        <div class="space-y-3 mb-5">
+          ${state.cart.map(i => `<div class="flex items-center gap-3 p-3 rounded-2xl bg-stone-50">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${i.grad} flex items-center justify-center text-2xl shrink-0">${i.emoji}</div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[13px] font-extrabold text-ink truncate">${i.name}</p>
+              <p class="text-[11px] font-bold text-brand-600 tabular-nums">${money(i.price * i.qty)}</p>
+            </div>
+            <div class="flex items-center gap-2 bg-white rounded-full px-1.5 py-1 border border-stone-200">
+              <button data-qty="-1" data-id="${i.id}" class="w-6 h-6 rounded-full flex items-center justify-center text-stone-500 hover:bg-stone-100">${icon('minus','w-3 h-3')}</button>
+              <span class="text-xs font-extrabold tabular-nums w-3 text-center">${i.qty}</span>
+              <button data-qty="1" data-id="${i.id}" class="w-6 h-6 rounded-full bg-ink text-white flex items-center justify-center">${icon('plus','w-3 h-3')}</button>
+            </div>
+          </div>`).join('')}
+        </div>
+        <div class="space-y-2 text-[13px] border-t border-stone-100 pt-4 mb-4">
+          <div class="flex justify-between text-stone-500"><span>Subtotal</span><span class="font-bold text-ink tabular-nums">${money(subtotal)}</span></div>
+          <div class="flex justify-between text-stone-500"><span>Delivery fee ${subtotal>=25 ? '<span class="text-emerald-600 font-bold">FREE</span>' : ''}</span><span class="font-bold text-ink tabular-nums">${fee ? money(fee) : '$0.00'}</span></div>
+          <div class="flex justify-between text-base font-extrabold text-ink pt-2 border-t border-stone-100"><span>Total</span><span class="tabular-nums">${money(subtotal+fee)}</span></div>
+        </div>
+        <button id="checkout-btn" class="w-full h-13 py-3.5 rounded-2xl bg-brand-500 text-white font-extrabold text-sm shadow-float active:scale-[.98] transition flex items-center justify-center gap-2">
+          Place order · ${money(subtotal+fee)} ${icon('arrow-right','w-4 h-4')}
+        </button>
+      `);
+    }
+
+    /* ---------------- Sheets ---------------- */
+    function openSheet(html) {
+      $('#sheet-content').innerHTML = html;
+      $('#sheet-overlay').classList.remove('hidden');
+      requestAnimationFrame(() => {
+        $('#sheet').classList.add('open');
+        $('#sheet-backdrop').classList.remove('opacity-0');
+      });
+      refreshIcons();
+    }
+    function closeSheet() {
+      $('#sheet').classList.remove('open');
+      $('#sheet-backdrop').classList.add('opacity-0');
+      setTimeout(() => $('#sheet-overlay').classList.add('hidden'), 300);
+    }
+    function openFilters() {
+      openSheet(`
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-xl font-extrabold text-ink">Filter & sort</h2>
+          <button data-close-sheet class="w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center text-stone-500">${icon('x','w-4 h-4')}</button>
+        </div>
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400 mb-2.5">Sort by</p>
+        <div class="grid grid-cols-2 gap-2 mb-5">
+          ${[['recommended','✨ Recommended'],['rating','⭐ Top rated'],['fastest','⚡ Fastest'],['fee','💸 Lowest fee']].map(([v,l]) => `<button data-sort="${v}" class="sort-opt py-3 px-3 rounded-2xl text-xs font-bold border transition ${state.sort===v ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-stone-200 text-stone-600'}">${l}</button>`).join('')}
+        </div>
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400 mb-2.5">Preferences</p>
+        <div class="space-y-2 mb-6">
+          <button data-toggle="freeOnly" class="toggle-row w-full flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 text-left">
+            <span class="flex items-center gap-3 text-[13px] font-bold text-ink">${icon('bike','w-4 h-4 text-brand-500')} Free delivery only</span>
+            <span class="w-10 h-6 rounded-full p-0.5 transition ${state.freeOnly ? 'bg-brand-500' : 'bg-stone-300'}"><span class="block w-5 h-5 rounded-full bg-white shadow transition ${state.freeOnly ? 'translate-x-4' : ''}"></span></span>
+          </button>
+          <button data-toggle="favOnly" class="toggle-row w-full flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 text-left">
+            <span class="flex items-center gap-3 text-[13px] font-bold text-ink">${icon('heart','w-4 h-4 text-rose-500')} Favorites only</span>
+            <span class="w-10 h-6 rounded-full p-0.5 transition ${state.favOnly ? 'bg-brand-500' : 'bg-stone-300'}"><span class="block w-5 h-5 rounded-full bg-white shadow transition ${state.favOnly ? 'translate-x-4' : ''}"></span></span>
+          </button>
+        </div>
+        <div class="flex gap-2.5">
+          <button id="clear-filters" class="flex-1 py-3.5 rounded-2xl border border-stone-200 text-sm font-extrabold text-stone-600 active:scale-95 transition">Reset</button>
+          <button id="apply-filters" class="flex-[2] py-3.5 rounded-2xl bg-ink text-white text-sm font-extrabold active:scale-95 transition">Show results</button>
+        </div>
+      `);
+    }
+    function openLocation() {
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-extrabold text-ink">Delivery address</h2>
+          <button data-close-sheet class="w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center text-stone-500">${icon('x','w-4 h-4')}</button>
+        </div>
+        <div class="space-y-2.5 mb-5">
+          ${addresses.map((a,i) => `<button data-address="${i}" class="addr-btn w-full flex items-center gap-3.5 p-3.5 rounded-2xl border text-left transition ${state.address===i ? 'border-brand-500 bg-brand-50/60' : 'border-stone-100 bg-stone-50'}">
+            <span class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-brand-600">${icon(a.icon,'w-4 h-4')}</span>
+            <span class="flex-1"><span class="block text-[13px] font-extrabold text-ink">${a.label}</span><span class="block text-[11px] text-stone-400 mt-0.5">${a.line}</span></span>
+            ${state.address===i ? icon('check-circle-2','w-5 h-5 text-brand-500') : ''}
+          </button>`).join('')}
+        </div>
+        <button id="add-address" class="w-full py-3.5 rounded-2xl border border-dashed border-brand-300 text-brand-600 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition">${icon('plus','w-4 h-4')} Add new address</button>
+      `);
+    }
+
+    /* ---------------- Events ---------------- */
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+
+      // Tabs
+      const tabBtn = t.closest('[data-tab], [data-tab-link], #avatar-btn');
+      if (tabBtn) {
+        const tab = tabBtn.dataset.tab || tabBtn.dataset.tabLink || 'profile';
+        state.tab = tab;
+        $('#main').scrollTop = 0;
+        render();
+        return;
+      }
+
+      // Categories
+      const cat = t.closest('[data-cat]');
+      if (cat) {
+        state.category = cat.dataset.cat;
+        $('#main').scrollTop = 0;
+        render();
+        return;
+      }
+
+      // Favorites
+      const fav = t.closest('[data-fav]');
+      if (fav) {
+        const id = fav.dataset.fav;
+        if (state.favorites.has(id)) { state.favorites.delete(id); toast('Removed from favorites'); }
+        else { state.favorites.add(id); fav.classList.add('pop'); toast('Saved to favorites ❤️'); }
+        fav.classList.toggle('active', state.favorites.has(id));
+        if (state.favOnly) render();
+        return;
+      }
+
+      // Promo dots & copy code
+      const dot = t.closest('[data-promo]');
+      if (dot) { state.promoIndex = +dot.dataset.promo; render(); return; }
+      const code = t.closest('[data-code]');
+      if (code) {
+        navigator.clipboard?.writeText(code.dataset.code).catch(() => {});
+        code.textContent = 'Copied!';
+        toast(`Code ${code.dataset.code} copied`);
+        setTimeout(() => { code.textContent = 'Copy'; }, 1800);
+        return;
+      }
+
+      // Quick add (restaurant or reorder item)
+      const addR = t.closest('[data-add]');
+      if (addR) {
+        const r = restaurants.find(x => x.id === addR.dataset.add);
+        addToCart({ id:'quick-'+r.id, name:`${r.name} · Chef's pick`, price:11.99, emoji:r.emoji, grad:r.grad });
+        return;
+      }
+      const addI = t.closest('[data-add-item]');
+      if (addI) {
+        const item = reorder.find(x => x.id === addI.dataset.addItem);
+        addToCart(item);
+        return;
+      }
+
+      // Header actions
+      if (t.closest('#location-btn')) { openLocation(); return; }
+      if (t.closest('#notif-btn')) { toast("You're all caught up 🔔"); return; }
+      if (t.closest('#filter-btn') || t.closest('#sort-pill')) { openFilters(); return; }
+      if (t.closest('#cart-open')) { openCart(); return; }
+
+      // Sheet close
+      if (t.closest('[data-close-sheet]') || t.id === 'sheet-backdrop') { closeSheet(); return; }
+
+      // Sort options
+      const sortOpt = t.closest('[data-sort]');
+      if (sortOpt) {
+        state.sort = sortOpt.dataset.sort;
+        document.querySelectorAll('.sort-opt').forEach(b => {
+          const on = b.dataset.sort === state.sort;
+          b.className = `sort-opt py-3 px-3 rounded-2xl text-xs font-bold border transition ${on ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-stone-200 text-stone-600'}`;
+        });
+        return;
+      }
+
+      // Toggles
+      const toggle = t.closest('[data-toggle]');
+      if (toggle) {
+        const key = toggle.dataset.toggle;
+        state[key] = !state[key];
+        const knob = toggle.querySelector('span:last-child');
+        const track = knob.parentElement;
+        knob.classList.toggle('translate-x-4', state[key]);
+        track.classList.toggle('bg-brand-500', state[key]);
+        track.classList.toggle('bg-stone-300', !state[key]);
+        return;
+      }
+
+      if (t.closest('#apply-filters')) {
+        const active = state.sort !== 'recommended' || state.freeOnly || state.favOnly;
+        $('#filter-dot').classList.toggle('hidden', !active);
+        closeSheet(); render();
+        toast('Filters applied');
+        return;
+      }
+      if (t.closest('#clear-filters')) {
+        state.sort = 'recommended'; state.freeOnly = false; state.favOnly = false;
+        $('#filter-dot').classList.add('hidden');
+        closeSheet(); render();
+        return;
+      }
+
+      // Addresses
+      const addr = t.closest('[data-address]');
+      if (addr) {
+        state.address = +addr.dataset.address;
+        $('#location-label').textContent = addresses[state.address].label === 'Home' ? 'Downtown, SF'
+          : addresses[state.address].label === 'Work' ? 'SoMa, SF' : 'Financial District';
+        closeSheet();
+        toast(`Delivering to ${addresses[state.address].label}`);
+        return;
+      }
+      if (t.closest('#add-address')) { closeSheet(); toast('Address picker coming soon 📍'); return; }
+
+      // Cart quantity
+      const qty = t.closest('[data-qty]');
+      if (qty) {
+        const item = state.cart.find(i => i.id === qty.dataset.id);
+        item.qty += +qty.dataset.qty;
+        if (item.qty <= 0) state.cart = state.cart.filter(i => i.id !== item.id);
+        updateCartBar();
+        openCart();
+        return;
+      }
+      if (t.closest('#checkout-btn')) {
+        state.cart = [];
+        state.activeOrder = true;
+        updateCartBar();
+        closeSheet();
+        state.tab = 'orders';
+        $('#main').scrollTop = 0;
+        render();
+        toast('Order placed! 🎉');
+        return;
+      }
+
+      // Misc
+      if (t.closest('#reset-btn')) {
+        state.category = 'All'; state.query = ''; state.freeOnly = false; state.favOnly = false; state.sort = 'recommended';
+        $('#search-input').value = '';
+        $('#filter-dot').classList.add('hidden');
+        render();
+        return;
+      }
+      const reorderBtn = t.closest('[data-reorder]');
+      if (reorderBtn) { toast(`Added favorites from ${reorderBtn.dataset.reorder}`); state.tab = 'browse'; render(); return; }
+      if (t.closest('.menu-row')) { toast('Feature preview ✨'); }
+    });
+
+    $('#search-input').addEventListener('input', (e) => {
+      state.query = e.target.value;
+      render();
+    });
+
+    // Promo auto-rotate
+    setInterval(() => {
+      if (state.tab === 'home' && $('#sheet-overlay').classList.contains('hidden')) {
+        state.promoIndex = (state.promoIndex + 1) % promos.length;
+        render();
+      }
+    }, 5200);
+
+    render();
+    updateCartBar();
+  </script>
+</body>
+</html>

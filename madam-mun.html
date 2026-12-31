@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Madam Mun 🇲🇾🇻🇳 — Halal Malaysian & Vietnamese</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: { 50:'#fff5f0', 100:'#ffe7d9', 200:'#ffccb0', 300:'#ffa87a', 400:'#ff7a3d', 500:'#ff5a1f', 600:'#f03e0a', 700:'#c72d08' },
+            ink: '#1c1917',
+            halal: '#0f9d58'
+          },
+          boxShadow: {
+            card: '0 8px 24px -10px rgba(28,25,23,0.12)',
+            float: '0 18px 40px -12px rgba(240,62,10,0.42)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .fade-up { animation: fadeUp .35s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes pop { 0%{transform:scale(.85)} 60%{transform:scale(1.12)} 100%{transform:scale(1)} }
+    .pop { animation: pop .28s ease; }
+    .fav-btn.active { color: #f43f5e; }
+    .fav-btn.active svg { fill: currentColor; }
+    .sheet { transition: transform .32s cubic-bezier(.22,1,.36,1); transform: translateY(100%); }
+    .sheet.open { transform: translateY(0); }
+    .toast { transition: opacity .25s ease, transform .25s ease; transform: translate(-50%, -14px); opacity: 0; pointer-events: none; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .lightbox { transition: opacity .25s ease; }
+  </style>
+</head>
+<body class="min-h-screen bg-stone-100 lg:bg-gradient-to-br lg:from-orange-50 lg:via-rose-50 lg:to-amber-50 flex items-center justify-center lg:p-8 antialiased selection:bg-brand-200">
+
+  <!-- Phone shell -->
+  <div class="app-shell relative w-full max-w-[430px] h-[100dvh] lg:h-[860px] bg-white lg:rounded-[42px] lg:shadow-[0_35px_90px_-25px_rgba(124,45,18,.32)] lg:ring-[10px] lg:ring-stone-900 overflow-hidden flex flex-col">
+
+    <!-- Status bar -->
+    <div class="shrink-0 h-11 px-7 flex items-center justify-between text-[13px] font-bold text-ink bg-white z-20">
+      <span class="tabular-nums">9:41</span>
+      <div class="w-20 h-5 bg-stone-900 rounded-full lg:block hidden"></div>
+      <div class="flex items-center gap-1.5 text-ink">
+        <i data-lucide="signal" class="w-4 h-4" stroke-width="2.4"></i>
+        <i data-lucide="wifi" class="w-4 h-4" stroke-width="2.4"></i>
+        <i data-lucide="battery-full" class="w-5 h-5" stroke-width="2.2"></i>
+      </div>
+    </div>
+
+    <!-- Scrollable content -->
+    <main id="main" class="flex-1 overflow-y-auto no-scrollbar pb-32">
+
+      <!-- Header -->
+      <header class="px-5 pt-2 pb-3 flex items-start justify-between gap-3">
+        <button id="location-btn" class="text-left group active:opacity-70 transition">
+          <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-500">Pick up at</p>
+          <div class="flex items-center gap-1 mt-0.5">
+            <span id="location-label" class="text-[17px] font-extrabold text-ink tracking-tight">Thủ Đức, HCMC</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-stone-400 group-hover:text-brand-500 transition"></i>
+          </div>
+        </button>
+        <div class="flex items-center gap-2.5">
+          <button id="notif-btn" aria-label="Notifications" class="relative w-10 h-10 rounded-full bg-stone-100 hover:bg-brand-50 flex items-center justify-center text-stone-600 transition active:scale-95">
+            <i data-lucide="bell" class="w-[18px] h-[18px]"></i>
+            <span class="absolute top-2 right-2.5 w-2 h-2 bg-brand-500 rounded-full ring-2 ring-white"></span>
+          </button>
+          <button id="avatar-btn" aria-label="Profile" class="w-10 h-10 rounded-full bg-gradient-to-br from-brand-400 to-rose-500 text-white font-extrabold text-sm flex items-center justify-center shadow-sm ring-2 ring-white active:scale-95 transition">AM</button>
+        </div>
+      </header>
+
+      <!-- Search -->
+      <div id="search-wrap" class="px-5 pb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="flex-1 h-12 bg-stone-100/90 rounded-2xl px-4 flex items-center gap-2.5 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-400/60 transition">
+            <i data-lucide="search" class="w-[18px] h-[18px] text-stone-400 shrink-0"></i>
+            <input id="search-input" type="search" placeholder="Search dishes, e.g. nasi kerabu, beef pho..." class="w-full bg-transparent text-sm font-medium text-ink placeholder:text-stone-400 outline-none" />
+          </div>
+          <button id="filter-btn" aria-label="Filters" class="h-12 w-12 rounded-2xl bg-ink text-white flex items-center justify-center shadow-sm active:scale-95 transition relative">
+            <i data-lucide="sliders-horizontal" class="w-[18px] h-[18px]"></i>
+            <span id="filter-dot" class="hidden absolute top-2 right-2 w-2 h-2 bg-brand-400 rounded-full"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic view -->
+      <div id="view" class="fade-up"></div>
+    </main>
+
+    <!-- Floating cart bar -->
+    <div id="cart-bar" class="hidden absolute left-4 right-4 bottom-[86px] z-20">
+      <button id="cart-open" class="w-full h-14 px-4 rounded-2xl bg-ink text-white shadow-float flex items-center justify-between active:scale-[.98] transition">
+        <span class="flex items-center gap-3">
+          <span class="relative w-8 h-8 rounded-xl bg-brand-500 flex items-center justify-center">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span id="cart-count" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-brand-600 text-[10px] font-extrabold flex items-center justify-center">1</span>
+          </span>
+          <span id="cart-subtotal" class="text-sm font-bold tabular-nums">0₫</span>
+        </span>
+        <span class="flex items-center gap-1.5 text-sm font-bold">
+          View bag <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </span>
+      </button>
+    </div>
+
+    <!-- Bottom navigation -->
+    <nav class="absolute bottom-0 inset-x-0 h-[76px] bg-white/95 backdrop-blur-md border-t border-stone-100 z-20 flex items-stretch justify-around px-2 pb-2 pt-1.5">
+      <button data-tab="home" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition active:scale-95">
+        <i data-lucide="house" class="w-[21px] h-[21px]"></i>
+        <span class="text-[10px] font-bold">Menu</span>
+      </button>
+      <button data-tab="browse" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition active:scale-95">
+        <i data-lucide="images" class="w-[21px] h-[21px]"></i>
+        <span class="text-[10px] font-bold">Photos</span>
+      </button>
+      <button data-tab="orders" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition active:scale-95">
+        <i data-lucide="receipt-text" class="w-[21px] h-[21px]"></i>
+        <span class="text-[10px] font-bold">Orders</span>
+      </button>
+      <button data-tab="profile" class="nav-btn flex-1 flex flex-col items-center justify-center gap-1 rounded-xl transition active:scale-95">
+        <i data-lucide="info" class="w-[21px] h-[21px]"></i>
+        <span class="text-[10px] font-bold">About</span>
+      </button>
+    </nav>
+
+    <!-- Bottom sheet -->
+    <div id="sheet-overlay" class="absolute inset-0 z-30 hidden">
+      <div id="sheet-backdrop" class="absolute inset-0 bg-stone-900/45 backdrop-blur-[2px] opacity-0 transition-opacity duration-300"></div>
+      <div id="sheet" class="sheet absolute bottom-0 inset-x-0 max-h-[82%] bg-white rounded-t-[30px] shadow-2xl flex flex-col overflow-hidden">
+        <div class="w-10 h-1 bg-stone-200 rounded-full mx-auto mt-3 mb-1 shrink-0"></div>
+        <div id="sheet-content" class="overflow-y-auto no-scrollbar px-5 pb-7 pt-2"></div>
+      </div>
+    </div>
+
+    <!-- Photo lightbox -->
+    <div id="lightbox" class="lightbox absolute inset-0 z-40 bg-stone-950/95 hidden opacity-0 flex flex-col">
+      <div class="shrink-0 flex items-center justify-between px-5 pt-5 text-white">
+        <span id="lightbox-count" class="text-xs font-bold opacity-80"></span>
+        <button id="lightbox-close" class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="flex-1 flex items-center justify-center px-3 py-4 min-h-0">
+        <img id="lightbox-img" src="" alt="" class="max-h-full max-w-full object-contain rounded-2xl shadow-2xl" />
+      </div>
+      <p id="lightbox-caption" class="px-6 pb-3 text-center text-xs font-semibold text-white/85"></p>
+      <div class="shrink-0 flex items-center justify-center gap-4 pb-6">
+        <button id="lightbox-prev" class="w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center active:scale-90 transition"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+        <button id="lightbox-next" class="w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center active:scale-90 transition"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast absolute top-14 left-1/2 z-40 px-4 py-2.5 rounded-full bg-ink text-white text-xs font-bold shadow-lg whitespace-nowrap flex items-center gap-2">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-text"></span>
+    </div>
+  </div>
+
+  <script>
+    /* ---------------- Data (source: Google Maps listing, Jan 2027) ---------------- */
+    const restaurant = {
+      id: 'madam-mun',
+      name: 'Restaurant Muslim Madam Mun 🇲🇾🇻🇳',
+      short: 'Madam Mun',
+      cuisine: 'Halal · Malaysian · Vietnamese',
+      rating: 4.9,
+      reviews: 177,
+      priceLevel: '₫₫',
+      address: '53 Trần Hưng Đạo, Thủ Đức, Hồ Chí Minh, Vietnam',
+      locatedIn: 'Madam Mun Perfume',
+      phone: '+84 942 757 438',
+      plusCode: 'RQVF+CG Tang Nhon Phu, Ho Chi Minh, Vietnam',
+      womenOwned: true,
+      hours: [
+        ['Monday','10 AM – 9 PM'],
+        ['Tuesday','10 AM – 9 PM'],
+        ['Wednesday','9 AM – 9 PM'],
+        ['Thursday','Closed'],
+        ['Friday','10 AM – 9 PM'],
+        ['Saturday','10 AM – 9 PM'],
+        ['Sunday','10 AM – 9 PM']
+      ],
+      status: 'Closed · Opens 10 AM',
+      mapQuery: 'RESTAURANT MUSLIM MADAM MUN, 53 Trần Hưng Đạo, Thủ Đức, Hồ Chí Minh'
+    };
+
+    const IMG = {
+      storefront:  'https://lh3.googleusercontent.com/gps-cs-s/ALf8eb7wc0nHD0SGVmOx6LRuXNvIBWeoLIRzibTC7gJu8WxAM-MQISEba4CFJ5rxS5-dcTL9yozozwFlUN3lj4V4DeN1jzDBeQEqvNFPlZriE0khBzYFT2CQIMuMPuxAiDtxq7kse9UY99Av-gQ=w1080-h1080-k-no',
+      storefront2: 'https://lh3.googleusercontent.com/gps-cs-s/ALf8eb4nDJGBAHLIIYBiDjj0gWriJxd5L4tpdwNwRkhLXO7qo6SyORbCmnx5c0UskWPaZ5Gwy4tnmrhVyE824Wmbc4XvhlAbkI4SLVluuVb9dNxNH4l1XW65eU9T-2vmyq0NS5CYBdiMenHvoFJK=w900-h900-k-no',
+      bunbo:       'https://lh3.googleusercontent.com/gps-cs-s/ALf8eb5icbG2qKFg57HTZBVmiQuAPp-DDX4a8gUEg1SaFytuo2IxgkVuq7hi8NoO-hmhSD2J9PF15KiLRZwM5ELbpvkKNbcMEOWbhVzvvSrq1SpXl7bdFSLNs5EyeGtePW7to7AOuIPQrJn-jF8=w900-h900-k-no',
+      combo:       'https://lh3.googleusercontent.com/gps-cs-s/ALf8eb49F1ztsWcflcDhRxRdqQU0UVoVbwQDTfu7QcDPZ_wQkJFeGiuVlQahSLCXAkoXX_prRGoeJ6psg9hcvnD9TtTpVTuiVQjP8pF0c5vUCEYDS9pIs9tUxN7f9VmxL92M3JWfx3ktQBzkog6B=w900-h900-k-no',
+      nasilemak:   'https://lh3.googleusercontent.com/gps-cs-s/ALf8eb4AGlOvakrdgxCZ-Bn_4d-3e3B4Vg2Lar9FNL2Ht2bgToJNOQqG39vjq__EtAgy8dEKepDmfauECaTGpzzfe8wnYWAKGen4i6-Zuwy1BTGgDSSQqnov9P6sOASaUcAvLRCrqrLs0EiWu1-0=w900-h900-k-no',
+      interior:    'https://lh3.googleusercontent.com/gps-cs-s/ALf8eb4or7wHtVKQJkXJHk5U3kpQPntDdNi426Vk8pxgVeXOW7U3goM9v1rsDNBF3WdeWb_KyE-rMU1q6CqP1sDu_6ZjA41HePkf_Xo4Z1nza2phLpW0WfE7FSAZmpb_3W9rHloVdaZGdjzT1QzN=w900-h900-k-no',
+      roti:        'https://lh3.googleusercontent.com/gps-cs-s/ALf8eb4muGyF-hyDUUoUf7KYjmbA7h4ZcgLncT7JWP6R5cscJCBaFIkvJnrczdsyH4NtiZqUlV_VLp2CdvhqX4izdx1bSlIEizdTJVgiXr1xu_NOar2MMxuhpQwNx_zSgpiux8bRnPjG4y_DXoG5=w900-h900-k-no',
+      stew:        'https://lh3.googleusercontent.com/gps-cs-s/ALf8eb62izBGKPNTABjMuvZhCzODZ9pvim2YpQ5hqgRMyuLZNiWH1Fgm1fYln8Fn3J8bqNJ88KTaUs5mw61Byw46ac7DC2BcHWAx2jDnrtMBM5_lfUMKuFTMCZZO9U9tMN1n3EGGn_40pH4wds-h=w900-h900-k-no',
+      nasikerabu:  'https://lh3.googleusercontent.com/gps-cs-s/ALf8eb7d7DLqL5RuaOAZa3dCHX_-G742_Zr8evvkm4nG_w0ftR6Ctxn39MSoW95Js7w8Y2xQ8MMJ3JnED_R1X4rHgtvinGba06y-2xsA9VVxwotmWF6rJJ7ZbhCCQSYHrBXJ5meVLr7o8Tnd0Sot=w900-h900-k-no',
+      banhmi:      'https://lh3.googleusercontent.com/gps-cs-s/ALf8eb509pZfLVcDzEw_fph9R0xleDpnAGi_1bYvWogiIiaAwHrZBkkGjYt724iI-0wR2v9j47TArHQ0RvJEms6mnQcY6nOkb0yuw4IZ0_LhctyhZN5PwgCxsPBn6EQlruyLJJoh9VeEy6abnJCV=w900-h900-k-no'
+    };
+
+    const gallery = [
+      { img: IMG.storefront,  caption: 'Storefront — 53 Trần Hưng Đạo, Thủ Đức' },
+      { img: IMG.nasikerabu,  caption: 'Nasi Kerabu Ayam Goreng Berempah' },
+      { img: IMG.bunbo,       caption: 'Bún Bò & Phở Bò' },
+      { img: IMG.nasilemak,   caption: 'Nasi Lemak Ayam Goreng Berempah' },
+      { img: IMG.combo,       caption: 'Nasi Kerabu + Bún Bò set' },
+      { img: IMG.roti,        caption: 'Roti Canai with chicken curry' },
+      { img: IMG.banhmi,      caption: 'Bánh Mì with beef stew' },
+      { img: IMG.interior,    caption: 'Dining room & prayer area' },
+      { img: IMG.storefront2, caption: 'Madam Mun storefront' }
+    ];
+
+    const categories = [
+      { name:'All', emoji:'✨' }, { name:'Signature', emoji:'⭐' }, { name:'Malaysian', emoji:'🇲🇾' },
+      { name:'Vietnamese', emoji:'🇻🇳' }, { name:'Nasi', emoji:'🍚' }, { name:'Roti', emoji:'🫓' },
+      { name:'Soup', emoji:'🍜' }, { name:'Drinks', emoji:'🧋' }
+    ];
+
+    const menu = [
+      { id:'m1', name:'Nasi Kerabu Ayam Goreng Berempah', desc:'Blue butterfly-pea rice with kerisik, ulam, salted egg, sambal and spiced fried chicken.', price:85000, cat:['Signature','Malaysian','Nasi'], img:IMG.nasikerabu, badge:'Must try', tags:['nasi kerabu','nasi'] },
+      { id:'m2', name:'Nasi Lemak Ayam Goreng Berempah', desc:'Coconut rice, sambal, ikan bilis, peanuts, cucumber, egg and spiced fried chicken.', price:75000, cat:['Signature','Malaysian','Nasi'], img:IMG.nasilemak, badge:'Top rated', tags:['nasi lemak','nasi'] },
+      { id:'m3', name:'Bún Bò Huế', desc:'Spicy lemongrass beef noodle soup with pork, herbs and lime.', price:85000, cat:['Signature','Vietnamese','Soup'], img:IMG.bunbo, badge:'Popular', tags:['bun bo','beef pho'] },
+      { id:'m4', name:'Phở Bò', desc:'Hanoi-style beef noodle soup with herbs, bean sprouts and lime.', price:80000, cat:['Vietnamese','Soup'], img:IMG.bunbo, tags:['pho','beef pho'] },
+      { id:'m5', name:'Roti Canai with Chicken Curry', desc:'Flaky flatbread served with house curry, red onion and lime.', price:45000, cat:['Malaysian','Roti'], img:IMG.roti, tags:['roti canai','roti'] },
+      { id:'m6', name:'Bò Kho (Beef Stew) with Bánh Mì', desc:'Slow-braised beef stew with carrot and herbs, served with a warm baguette.', price:90000, cat:['Signature','Vietnamese','Soup'], img:IMG.banhmi, tags:['bo kho','stew','banh mi'] },
+      { id:'m7', name:'Bánh Mì with Beef Stew', desc:'Crisp baguette with beef stew filling and fresh garnish.', price:65000, cat:['Vietnamese'], img:IMG.banhmi, tags:['banh mi'] },
+      { id:'m8', name:'Beef Stew Bowl', desc:'Rich tomato-braised beef with tender carrots, served in a bowl.', price:80000, cat:['Vietnamese','Soup'], img:IMG.stew, tags:['stew','bo kho'] },
+      { id:'m9', name:'Nasi Kerabu Set + Bún Bò', desc:'Blue rice combo with spiced chicken and a side bowl of Bún Bò.', price:165000, cat:['Signature','Malaysian','Vietnamese','Nasi','Soup'], img:IMG.combo, badge:'Combo', tags:['combo'] },
+      { id:'m10', name:'Teh Tarik', desc:'Frothy Malaysian pulled milk tea, hot or iced.', price:25000, cat:['Malaysian','Drinks'], img:null, emoji:'🧋', grad:'from-amber-400 to-orange-500', tags:['teh tarik','drink'] },
+      { id:'m11', name:'Vietnamese Iced Coffee', desc:'Cà phê sữa đá — strong coffee with condensed milk.', price:28000, cat:['Vietnamese','Drinks'], img:null, emoji:'☕', grad:'from-stone-600 to-amber-900', tags:['coffee','cafe'] },
+      { id:'m12', name:'Coconut Water', desc:'Fresh young coconut, chilled.', price:30000, cat:['Vietnamese','Drinks'], img:null, emoji:'🥥', grad:'from-emerald-300 to-green-500', tags:['coconut'] }
+    ];
+
+    const reviews = [
+      { name:'Hameed Rowther', meta:'6 reviews · 7 photos', stars:5, when:'4 months ago', text:'It was a very good dining experience at the restaurant having both authentic Vietnamese and Malaysian food. The food quality was good and prices were very reasonable.' },
+      { name:'daus aman', meta:'Local Guide · 9 reviews · 15 photos', stars:5, when:'2 months ago', text:'Highly Recommended! A great place to enjoy halal food that truly suits Malaysian taste buds!' },
+      { name:'Nurain Nisa', meta:'2 reviews · 4 photos', stars:5, when:'3 months ago', text:'Really enjoyed the food here! Most importantly, the food is halal, so it’s definitely a great place for Muslim travellers in Vietnam.' }
+    ];
+
+    const reviewTopics = [
+      ['malaysian food', 19], ['vietnamese food', 17], ['beef pho', 9], ['prayer area', 8],
+      ['nasi kerabu', 5], ['nasi lemak', 5], ['clean space', 6], ['prayer room', 6],
+      ['halal certified', 2], ['passionate owners', 3]
+    ];
+
+    const ratingBars = [ ['5', 170], ['4', 4], ['3', 0], ['2', 1], ['1', 2] ];
+
+    const addresses = [
+      { label:'Thủ Đức, HCMC', line:'53 Trần Hưng Đạo, Thủ Đức', icon:'map-pin', detail:'Pick up at restaurant' },
+      { label:'District 1, HCMC', line:'245 Lê Lợi, District 1', icon:'home', detail:'Delivery 35–50 min' },
+      { label:'Thảo Điền, HCMC', line:'88 Nguyễn Văn Hưởng, Thảo Điền', icon:'briefcase', detail:'Delivery 25–40 min' }
+    ];
+
+    /* ---------------- State ---------------- */
+    const state = {
+      tab:'home', category:'All', query:'', sort:'popular',
+      halalOnly:true, favOnly:false, favorites:new Set(['m1','m3']),
+      cart:[], address:0, activeOrder:false, lightbox:0
+    };
+
+    const $ = (s) => document.querySelector(s);
+    const money = (n) => n.toLocaleString('vi-VN') + '₫';
+    const icon = (name, cls='w-4 h-4') => `<i data-lucide="${name}" class="${cls}"></i>`;
+    const refreshIcons = () => lucide.createIcons();
+
+    let toastTimer;
+    function toast(msg) {
+      $('#toast-text').textContent = msg;
+      $('#toast').classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 2200);
+    }
+
+    /* ---------------- Filtering ---------------- */
+    function getFiltered() {
+      const q = state.query.trim().toLowerCase();
+      let list = menu.filter(m => {
+        if (state.category !== 'All' && !m.cat.includes(state.category)) return false;
+        if (state.favOnly && !state.favorites.has(m.id)) return false;
+        if (q && !(m.name + ' ' + m.desc + ' ' + m.tags.join(' ')).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (state.sort === 'price-asc') list.sort((a,b) => a.price - b.price);
+      if (state.sort === 'price-desc') list.sort((a,b) => b.price - a.price);
+      if (state.sort === 'name') list.sort((a,b) => a.name.localeCompare(b.name));
+      return list;
+    }
+
+    /* ---------------- Components ---------------- */
+    function starsRow(n) {
+      return Array.from({length:5}, (_,i) => icon('star', `w-3 h-3 ${i < n ? 'fill-amber-400 text-amber-400' : 'text-stone-200'}`)).join('');
+    }
+
+    function heroGallery() {
+      return `<section class="pb-4">
+        <div class="flex gap-2 overflow-x-auto no-scrollbar px-5">
+          <button data-photo="0" class="relative shrink-0 w-[228px] h-[150px] rounded-[22px] overflow-hidden shadow-card active:scale-[.98] transition">
+            <img src="${IMG.storefront}" alt="${restaurant.name}" class="w-full h-full object-cover" />
+            <span class="absolute top-2.5 left-2.5 px-2 py-1 rounded-full bg-white/95 text-[10px] font-extrabold text-ink shadow-sm backdrop-blur-sm">Open in 10 AM</span>
+            <span class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full bg-white/95 text-[10px] font-extrabold text-ink shadow-sm backdrop-blur-sm">728 photos</span>
+          </button>
+          ${gallery.slice(1, 5).map((g, i) => `<button data-photo="${i+1}" class="relative shrink-0 w-[104px] h-[150px] rounded-[22px] overflow-hidden shadow-card active:scale-[.98] transition">
+            <img src="${g.img}" alt="${g.caption}" loading="lazy" class="w-full h-full object-cover" />
+          </button>`).join('')}
+        </div>
+      </section>`;
+    }
+
+    function infoCard() {
+      const r = restaurant;
+      return `<section class="px-5 pb-4">
+        <div class="rounded-[26px] bg-white border border-stone-100 shadow-card p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h1 class="text-[19px] font-extrabold text-ink leading-tight tracking-tight">${r.name}</h1>
+              <p class="text-[12px] text-stone-400 font-medium mt-1">${r.cuisine} · ${r.priceLevel}</p>
+            </div>
+            <button data-fav="${r.id}" aria-label="Favorite" class="fav-btn ${state.favorites.has(r.id) ? 'active' : ''} shrink-0 w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center text-stone-400 active:scale-90 transition">
+              ${icon('heart','w-4 h-4')}
+            </button>
+          </div>
+          <div class="flex items-center gap-2 mt-3">
+            <span class="flex items-center gap-1 text-[13px] font-extrabold text-ink">${icon('star','w-3.5 h-3.5 fill-amber-400 text-amber-400')} ${r.rating}</span>
+            <span class="text-[12px] text-stone-400 font-medium">(${r.reviews} reviews)</span>
+            <span class="mx-0.5 w-1 h-1 rounded-full bg-stone-300"></span>
+            <span class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">Halal</span>
+            ${r.womenOwned ? `<span class="px-2 py-1 rounded-full bg-rose-50 text-rose-600 text-[10px] font-extrabold">Women-owned</span>` : ''}
+          </div>
+          <div class="mt-4 space-y-2.5 text-[12.5px] font-medium text-stone-600">
+            <button data-copy-address class="w-full flex items-start gap-2.5 text-left active:opacity-70 transition">
+              ${icon('map-pin','w-4 h-4 text-brand-500 shrink-0 mt-0.5')}
+              <span class="flex-1"><span class="block text-ink font-bold">${r.address}</span><span class="block text-stone-400 text-[11.5px] mt-0.5">Located in: ${r.locatedIn}</span></span>
+              ${icon('copy','w-3.5 h-3.5 text-stone-300 shrink-0 mt-0.5')}
+            </button>
+            <button id="hours-btn" class="w-full flex items-start gap-2.5 text-left active:opacity-70 transition">
+              ${icon('clock','w-4 h-4 text-brand-500 shrink-0 mt-0.5')}
+              <span class="flex-1"><span class="block text-ink font-bold">${r.status}</span><span class="block text-stone-400 text-[11.5px] mt-0.5">Tap to view weekly hours</span></span>
+              ${icon('chevron-right','w-3.5 h-3.5 text-stone-300 shrink-0 mt-0.5')}
+            </button>
+            <a href="tel:0942757438" class="w-full flex items-start gap-2.5 active:opacity-70 transition">
+              ${icon('phone','w-4 h-4 text-brand-500 shrink-0 mt-0.5')}
+              <span class="flex-1 text-ink font-bold">${r.phone}</span>
+              ${icon('chevron-right','w-3.5 h-3.5 text-stone-300 shrink-0 mt-0.5')}
+            </a>
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-2.5">
+            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.mapQuery)}" target="_blank" rel="noopener" class="h-11 rounded-2xl bg-ink text-white text-[12.5px] font-extrabold flex items-center justify-center gap-2 active:scale-95 transition">${icon('navigation','w-4 h-4')} Directions</a>
+            <button id="share-btn" class="h-11 rounded-2xl bg-brand-50 text-brand-600 text-[12.5px] font-extrabold flex items-center justify-center gap-2 active:scale-95 transition">${icon('share-2','w-4 h-4')} Share</button>
+          </div>
+        </div>
+      </section>`;
+    }
+
+    function categoryRow() {
+      return `<div class="flex gap-2.5 overflow-x-auto no-scrollbar px-5 pb-4">
+        ${categories.map(c => {
+          const active = state.category === c.name;
+          return `<button data-cat="${c.name}" class="cat-btn shrink-0 flex items-center gap-1.5 px-3.5 h-10 rounded-full text-[13px] font-bold transition active:scale-95 ${active ? 'bg-ink text-white shadow-sm' : 'bg-stone-100 text-stone-600 hover:bg-brand-50 hover:text-brand-600'}">
+            <span class="text-base leading-none">${c.emoji}</span>${c.name}
+          </button>`;
+        }).join('')}
+      </div>`;
+    }
+
+    function dishCard(m) {
+      const fav = state.favorites.has(m.id);
+      return `<article class="group flex gap-3.5 p-3 rounded-[22px] bg-white hover:bg-stone-50/80 border border-stone-100/90 shadow-card transition fade-up">
+        <div class="relative w-[96px] h-[96px] shrink-0 rounded-[17px] overflow-hidden bg-gradient-to-br ${m.grad || 'from-brand-400 to-rose-500'} flex items-center justify-center">
+          ${m.img ? `<img src="${m.img}" alt="${m.name}" loading="lazy" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" />` : `<span class="text-4xl drop-shadow">${m.emoji || '🍽️'}</span>`}
+          ${m.badge ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-white/95 text-[9px] font-extrabold text-ink shadow-sm backdrop-blur-sm">${m.badge}</span>` : ''}
+          <button data-fav="${m.id}" aria-label="Favorite ${m.name}" class="fav-btn ${fav ? 'active' : ''} absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-stone-400 shadow-sm active:scale-90 transition">
+            ${icon('heart','w-3.5 h-3.5')}
+          </button>
+        </div>
+        <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+          <div>
+            <h3 class="text-[14px] font-extrabold text-ink leading-snug tracking-tight">${m.name}</h3>
+            <p class="text-[11.5px] text-stone-400 font-medium mt-0.5 line-clamp-2">${m.desc}</p>
+          </div>
+          <div class="flex items-center justify-between gap-2 mt-2">
+            <span class="text-[14px] font-extrabold text-ink tabular-nums">${money(m.price)}</span>
+            <button data-add="${m.id}" aria-label="Add ${m.name}" class="w-8 h-8 rounded-full bg-brand-50 text-brand-600 hover:bg-brand-500 hover:text-white flex items-center justify-center active:scale-90 transition shadow-sm">
+              ${icon('plus','w-4 h-4')}
+            </button>
+          </div>
+        </div>
+      </article>`;
+    }
+
+    function menuSection() {
+      const list = getFiltered();
+      return `<section class="px-5 pb-6">
+        <div class="flex items-end justify-between mb-3.5">
+          <div>
+            <h2 class="text-[18px] font-extrabold text-ink tracking-tight">Menu</h2>
+            <p class="text-[12px] text-stone-400 font-medium mt-0.5">${list.length} dishes · prices in VND</p>
+          </div>
+          <button id="sort-pill" class="flex items-center gap-1 text-[12px] font-bold text-brand-600 bg-brand-50 px-2.5 py-1.5 rounded-full active:scale-95 transition">
+            ${icon('arrow-down-up','w-3.5 h-3.5')} Sort
+          </button>
+        </div>
+        ${list.length
+          ? `<div class="space-y-3">${list.map(dishCard).join('')}</div>`
+          : `<div class="text-center py-12 px-6">
+               <div class="w-16 h-16 rounded-3xl bg-stone-100 flex items-center justify-center mx-auto text-3xl">🍽️</div>
+               <p class="mt-4 font-extrabold text-ink">No dishes found</p>
+               <p class="text-xs text-stone-400 mt-1">Try another search or clear your filters.</p>
+               <button id="reset-btn" class="mt-4 px-5 py-2.5 rounded-full bg-ink text-white text-xs font-bold active:scale-95 transition">Reset filters</button>
+             </div>`}
+      </section>`;
+    }
+
+    function reviewsSection() {
+      return `<section class="px-5 pb-6">
+        <div class="flex items-end justify-between mb-3">
+          <div>
+            <h2 class="text-[18px] font-extrabold text-ink tracking-tight">Reviews</h2>
+            <p class="text-[12px] text-stone-400 font-medium mt-0.5">${restaurant.rating} ★ from ${restaurant.reviews} Google reviews</p>
+          </div>
+          <span class="flex items-center gap-1 text-[12px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1.5 rounded-full">${icon('shield-check','w-3.5 h-3.5')} Halal certified</span>
+        </div>
+        <div class="rounded-[24px] bg-stone-50 border border-stone-100 p-4 mb-3">
+          <div class="flex gap-4">
+            <div class="text-center shrink-0">
+              <p class="text-[34px] leading-none font-extrabold text-ink">${restaurant.rating}</p>
+              <div class="flex gap-0.5 justify-center mt-1.5">${starsRow(5)}</div>
+              <p class="text-[10px] text-stone-400 font-semibold mt-1">${restaurant.reviews} reviews</p>
+            </div>
+            <div class="flex-1 space-y-1.5">
+              ${ratingBars.map(([star, count]) => `<div class="flex items-center gap-2 text-[10px] font-bold text-stone-500">
+                <span class="w-2">${star}</span>
+                <span class="flex-1 h-1.5 rounded-full bg-stone-200 overflow-hidden"><span class="block h-full rounded-full bg-amber-400" style="width:${Math.round(count / restaurant.reviews * 100)}%"></span></span>
+                <span class="w-6 text-right tabular-nums">${count}</span>
+              </div>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5 mb-3">
+          ${reviewTopics.map(([t, n]) => `<span class="px-2.5 py-1 rounded-full bg-white border border-stone-200 text-[10.5px] font-bold text-stone-600">${t} <span class="text-stone-400">${n}</span></span>`).join('')}
+        </div>
+        <div class="space-y-3">
+          ${reviews.map(r => `<div class="p-4 rounded-[22px] bg-white border border-stone-100 shadow-card">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-400 to-rose-500 text-white text-[12px] font-extrabold flex items-center justify-center shrink-0">${r.name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase()}</div>
+              <div class="min-w-0 flex-1">
+                <p class="text-[12.5px] font-extrabold text-ink truncate">${r.name}</p>
+                <p class="text-[10.5px] text-stone-400 font-medium truncate">${r.meta}</p>
+              </div>
+              <span class="text-[10px] text-stone-400 font-semibold shrink-0">${r.when}</span>
+            </div>
+            <div class="flex gap-0.5 mt-2.5">${starsRow(r.stars)}</div>
+            <p class="text-[12px] text-stone-600 font-medium leading-relaxed mt-2">${r.text}</p>
+          </div>`).join('')}
+        </div>
+        <button id="more-reviews" class="mt-3 w-full h-11 rounded-2xl border border-stone-200 text-[12.5px] font-extrabold text-stone-600 active:scale-95 transition">View all ${restaurant.reviews} reviews on Google</button>
+      </section>`;
+    }
+
+    /* ---------------- Views ---------------- */
+    function homeView() {
+      return `
+        ${heroGallery()}
+        ${infoCard()}
+        ${categoryRow()}
+        ${menuSection()}
+        ${reviewsSection()}
+      `;
+    }
+
+    function browseView() {
+      return `<section class="px-5 pt-1 pb-6">
+        <div class="flex items-end justify-between mb-3">
+          <div>
+            <h2 class="text-[18px] font-extrabold text-ink tracking-tight">Photos</h2>
+            <p class="text-[12px] text-stone-400 font-medium mt-0.5">From the Google listing · 728 photos</p>
+          </div>
+          <span class="flex items-center gap-1 text-[11px] font-bold text-stone-500">${icon('camera','w-3.5 h-3.5')} ${gallery.length}</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          ${gallery.map((g, i) => `<button data-photo="${i}" class="relative aspect-square rounded-2xl overflow-hidden active:scale-[.97] transition ${i === 0 ? 'col-span-2 row-span-2' : ''}">
+            <img src="${g.img}" alt="${g.caption}" loading="lazy" class="w-full h-full object-cover" />
+            ${i === 0 ? `<span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 py-2 text-left text-[10.5px] font-bold text-white">${g.caption}</span>` : ''}
+          </button>`).join('')}
+        </div>
+      </section>`;
+    }
+
+    function ordersView() {
+      return `<section class="px-5 pt-2 pb-8 space-y-5">
+        <div>
+          <h1 class="text-[24px] font-extrabold text-ink tracking-tight">Your orders</h1>
+          <p class="text-[12px] text-stone-400 font-medium mt-0.5">Pick up or delivery from Madam Mun</p>
+        </div>
+        ${state.activeOrder ? `
+          <div class="rounded-[24px] bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-5 shadow-card fade-up">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-full bg-white/20 text-[10px] font-extrabold tracking-wide">ORDER CONFIRMED</span>
+              <span class="text-xs font-bold opacity-90">#MM-8492</span>
+            </div>
+            <h3 class="text-lg font-extrabold mt-3">Madam Mun</h3>
+            <p class="text-xs text-white/85 mt-1">Ready for pickup in <strong>15–25 min</strong> · 53 Trần Hưng Đạo, Thủ Đức</p>
+            <div class="mt-4 flex items-center gap-1.5">
+              ${['Confirmed','Preparing','Ready','Picked up'].map((s,i) => `<div class="flex-1">
+                <div class="h-1.5 rounded-full ${i<2 ? 'bg-white' : 'bg-white/30'}"></div>
+                <p class="text-[9px] font-bold mt-1.5 ${i<2 ? 'text-white' : 'text-white/60'}">${s}</p>
+              </div>`).join('')}
+            </div>
+          </div>` : `
+          <div class="rounded-[24px] bg-stone-50 border border-stone-100 p-5 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center">${icon('shopping-bag','w-6 h-6')}</div>
+            <div>
+              <p class="text-sm font-extrabold text-ink">No active orders</p>
+              <p class="text-xs text-stone-400 mt-0.5">Add some nasi kerabu to get started.</p>
+            </div>
+          </div>`}
+        <div>
+          <h2 class="text-[15px] font-extrabold text-ink mb-3">Past orders</h2>
+          <div class="space-y-3">
+            ${[
+              { items:'Nasi Kerabu Ayam Goreng Berempah, Teh Tarik', date:'Last week · 1:12 PM', total:110000, img:IMG.nasikerabu },
+              { items:'Bún Bò Huế, Bánh Mì with Beef Stew', date:'Last month · 7:40 PM', total:150000, img:IMG.bunbo },
+              { items:'Nasi Lemak Ayam Goreng Berempah', date:'Last month · 12:05 PM', total:75000, img:IMG.nasilemak }
+            ].map(o => `<div class="flex items-center gap-3.5 p-3 rounded-[20px] bg-white border border-stone-100 shadow-card">
+              <div class="w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-stone-100"><img src="${o.img}" alt="" class="w-full h-full object-cover" /></div>
+              <div class="flex-1 min-w-0">
+                <p class="text-[13px] font-extrabold text-ink truncate">${o.items}</p>
+                <p class="text-[10.5px] text-stone-400 mt-0.5">${o.date}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-[13px] font-extrabold text-ink tabular-nums">${money(o.total)}</p>
+                <button data-reorder="${o.items}" class="mt-1 text-[10.5px] font-bold text-brand-600">Reorder</button>
+              </div>
+            </div>`).join('')}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    function profileView() {
+      const r = restaurant;
+      return `<section class="px-5 pt-2 pb-8 space-y-5">
+        <div>
+          <h1 class="text-[24px] font-extrabold text-ink tracking-tight">About</h1>
+          <p class="text-[12px] text-stone-400 font-medium mt-0.5">Restaurant details from Google Maps</p>
+        </div>
+        <div class="rounded-[24px] bg-gradient-to-br from-brand-500 to-rose-500 p-5 text-white shadow-card">
+          <span class="px-2.5 py-1 rounded-full bg-white/20 text-[10px] font-extrabold tracking-wide">HALAL RESTAURANT</span>
+          <h2 class="text-lg font-extrabold mt-3 leading-snug">${r.name}</h2>
+          <p class="text-xs text-white/85 mt-1.5">${r.cuisine}</p>
+          <div class="mt-4 flex items-center gap-4">
+            <span class="flex items-center gap-1 text-sm font-extrabold">${icon('star','w-4 h-4 fill-white')} ${r.rating}</span>
+            <span class="text-xs font-semibold text-white/85">${r.reviews} reviews</span>
+            <span class="text-xs font-semibold text-white/85">${r.priceLevel}</span>
+          </div>
+        </div>
+        <div class="rounded-[22px] bg-white border border-stone-100 shadow-card divide-y divide-stone-100 overflow-hidden">
+          ${[
+            ['map-pin','Address', r.address],
+            ['building-2','Located in', r.locatedIn],
+            ['phone','Phone', r.phone],
+            ['scan-line','Plus code', r.plusCode],
+            ['heart-handshake','Identifies as', 'Women-owned'],
+            ['quote','From the owner', 'Malaysian & Vietnamese Food']
+          ].map(([ic,title,sub]) => `<div class="w-full flex items-center gap-3.5 px-4 py-3.5 text-left">
+            <span class="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">${icon(ic,'w-[18px] h-[18px]')}</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-[10.5px] font-bold uppercase tracking-wide text-stone-400">${title}</span>
+              <span class="block text-[12.5px] font-bold text-ink mt-0.5 break-words">${sub}</span>
+            </span>
+          </div>`).join('')}
+        </div>
+        <div>
+          <h2 class="text-[15px] font-extrabold text-ink mb-3">Opening hours</h2>
+          <div class="rounded-[22px] bg-white border border-stone-100 shadow-card divide-y divide-stone-100 overflow-hidden">
+            ${r.hours.map(([d, h]) => `<div class="flex items-center justify-between px-4 py-3 text-[12.5px] font-bold">
+              <span class="text-ink">${d}</span>
+              <span class="${h === 'Closed' ? 'text-rose-500' : 'text-stone-500'}">${h}</span>
+            </div>`).join('')}
+          </div>
+          <p class="text-[11px] text-stone-400 font-medium mt-2">New Year's Day might affect these hours.</p>
+        </div>
+        <p class="text-center text-[11px] text-stone-400 font-medium pt-2">Data & photos: Google Maps listing · demo mockup</p>
+      </section>`;
+    }
+
+    function render() {
+      $('#view').innerHTML = state.tab === 'home' ? homeView()
+        : state.tab === 'browse' ? browseView()
+        : state.tab === 'orders' ? ordersView() : profileView();
+
+      $('#search-wrap').style.display = (state.tab === 'home' || state.tab === 'browse') ? '' : 'none';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.classList.toggle('text-brand-600', active);
+        btn.classList.toggle('text-stone-400', !active);
+        btn.querySelector('span').classList.toggle('text-brand-600', active);
+      });
+      refreshIcons();
+    }
+
+    /* ---------------- Cart ---------------- */
+    function addToCart(item) {
+      const found = state.cart.find(c => c.id === item.id);
+      if (found) found.qty++;
+      else state.cart.push({ ...item, qty: 1 });
+      updateCartBar();
+      toast(`Added ${item.name} to bag`);
+    }
+    function cartTotals() {
+      const count = state.cart.reduce((s,i) => s + i.qty, 0);
+      const subtotal = state.cart.reduce((s,i) => s + i.qty * i.price, 0);
+      return { count, subtotal };
+    }
+    function updateCartBar() {
+      const { count, subtotal } = cartTotals();
+      const bar = $('#cart-bar');
+      if (count > 0) {
+        bar.classList.remove('hidden');
+        $('#cart-count').textContent = count;
+        $('#cart-subtotal').textContent = money(subtotal);
+      } else bar.classList.add('hidden');
+    }
+    function openCart() {
+      const { count, subtotal } = cartTotals();
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-ink">Your bag</h2>
+            <p class="text-xs text-stone-400">${count} item${count===1?'':'s'} from Madam Mun</p>
+          </div>
+          <button data-close-sheet class="w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center text-stone-500">${icon('x','w-4 h-4')}</button>
+        </div>
+        <div class="space-y-3 mb-5">
+          ${state.cart.map(i => `<div class="flex items-center gap-3 p-3 rounded-2xl bg-stone-50">
+            <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-stone-100 flex items-center justify-center">
+              ${i.img ? `<img src="${i.img}" alt="" class="w-full h-full object-cover" />` : `<span class="text-2xl">${i.emoji || '🍽️'}</span>`}
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[12.5px] font-extrabold text-ink truncate">${i.name}</p>
+              <p class="text-[11px] font-bold text-brand-600 tabular-nums">${money(i.price * i.qty)}</p>
+            </div>
+            <div class="flex items-center gap-2 bg-white rounded-full px-1.5 py-1 border border-stone-200">
+              <button data-qty="-1" data-id="${i.id}" class="w-6 h-6 rounded-full flex items-center justify-center text-stone-500 hover:bg-stone-100">${icon('minus','w-3 h-3')}</button>
+              <span class="text-xs font-extrabold tabular-nums w-3 text-center">${i.qty}</span>
+              <button data-qty="1" data-id="${i.id}" class="w-6 h-6 rounded-full bg-ink text-white flex items-center justify-center">${icon('plus','w-3 h-3')}</button>
+            </div>
+          </div>`).join('')}
+        </div>
+        <div class="space-y-2 text-[13px] border-t border-stone-100 pt-4 mb-4">
+          <div class="flex justify-between text-stone-500"><span>Subtotal</span><span class="font-bold text-ink tabular-nums">${money(subtotal)}</span></div>
+          <div class="flex justify-between text-stone-500"><span>Pickup at restaurant</span><span class="font-bold text-emerald-600">FREE</span></div>
+          <div class="flex justify-between text-base font-extrabold text-ink pt-2 border-t border-stone-100"><span>Total</span><span class="tabular-nums">${money(subtotal)}</span></div>
+        </div>
+        <button id="checkout-btn" class="w-full py-3.5 rounded-2xl bg-brand-500 text-white font-extrabold text-sm shadow-float active:scale-[.98] transition flex items-center justify-center gap-2">
+          Place order · ${money(subtotal)} ${icon('arrow-right','w-4 h-4')}
+        </button>
+      `);
+    }
+
+    /* ---------------- Sheets ---------------- */
+    function openSheet(html) {
+      $('#sheet-content').innerHTML = html;
+      $('#sheet-overlay').classList.remove('hidden');
+      requestAnimationFrame(() => {
+        $('#sheet').classList.add('open');
+        $('#sheet-backdrop').classList.remove('opacity-0');
+      });
+      refreshIcons();
+    }
+    function closeSheet() {
+      $('#sheet').classList.remove('open');
+      $('#sheet-backdrop').classList.add('opacity-0');
+      setTimeout(() => $('#sheet-overlay').classList.add('hidden'), 300);
+    }
+    function openFilters() {
+      openSheet(`
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-xl font-extrabold text-ink">Filter & sort</h2>
+          <button data-close-sheet class="w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center text-stone-500">${icon('x','w-4 h-4')}</button>
+        </div>
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400 mb-2.5">Sort by</p>
+        <div class="grid grid-cols-2 gap-2 mb-5">
+          ${[['popular','⭐ Popular'],['price-asc','💸 Price: low to high'],['price-desc','💰 Price: high to low'],['name','🔤 A–Z']].map(([v,l]) => `<button data-sort="${v}" class="sort-opt py-3 px-3 rounded-2xl text-xs font-bold border transition ${state.sort===v ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-stone-200 text-stone-600'}">${l}</button>`).join('')}
+        </div>
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400 mb-2.5">Preferences</p>
+        <div class="space-y-2 mb-6">
+          <button data-toggle="halalOnly" class="toggle-row w-full flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 text-left">
+            <span class="flex items-center gap-3 text-[13px] font-bold text-ink">${icon('shield-check','w-4 h-4 text-emerald-500')} Halal only</span>
+            <span class="w-10 h-6 rounded-full p-0.5 transition ${state.halalOnly ? 'bg-emerald-500' : 'bg-stone-300'}"><span class="block w-5 h-5 rounded-full bg-white shadow transition ${state.halalOnly ? 'translate-x-4' : ''}"></span></span>
+          </button>
+          <button data-toggle="favOnly" class="toggle-row w-full flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 text-left">
+            <span class="flex items-center gap-3 text-[13px] font-bold text-ink">${icon('heart','w-4 h-4 text-rose-500')} Favorites only</span>
+            <span class="w-10 h-6 rounded-full p-0.5 transition ${state.favOnly ? 'bg-brand-500' : 'bg-stone-300'}"><span class="block w-5 h-5 rounded-full bg-white shadow transition ${state.favOnly ? 'translate-x-4' : ''}"></span></span>
+          </button>
+        </div>
+        <div class="flex gap-2.5">
+          <button id="clear-filters" class="flex-1 py-3.5 rounded-2xl border border-stone-200 text-sm font-extrabold text-stone-600 active:scale-95 transition">Reset</button>
+          <button id="apply-filters" class="flex-[2] py-3.5 rounded-2xl bg-ink text-white text-sm font-extrabold active:scale-95 transition">Show results</button>
+        </div>
+      `);
+    }
+    function openLocation() {
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-extrabold text-ink">Pickup / delivery</h2>
+          <button data-close-sheet class="w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center text-stone-500">${icon('x','w-4 h-4')}</button>
+        </div>
+        <div class="space-y-2.5 mb-5">
+          ${addresses.map((a,i) => `<button data-address="${i}" class="addr-btn w-full flex items-center gap-3.5 p-3.5 rounded-2xl border text-left transition ${state.address===i ? 'border-brand-500 bg-brand-50/60' : 'border-stone-100 bg-stone-50'}">
+            <span class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-brand-600">${icon(a.icon,'w-4 h-4')}</span>
+            <span class="flex-1"><span class="block text-[13px] font-extrabold text-ink">${a.label}</span><span class="block text-[11px] text-stone-400 mt-0.5">${a.line} · ${a.detail}</span></span>
+            ${state.address===i ? icon('check-circle-2','w-5 h-5 text-brand-500') : ''}
+          </button>`).join('')}
+        </div>
+        <p class="text-[11px] text-stone-400 font-medium text-center">${restaurant.address}</p>
+      `);
+    }
+    function openHours() {
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-ink">Opening hours</h2>
+            <p class="text-xs text-stone-400 mt-0.5">${restaurant.status}</p>
+          </div>
+          <button data-close-sheet class="w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center text-stone-500">${icon('x','w-4 h-4')}</button>
+        </div>
+        <div class="rounded-2xl bg-stone-50 divide-y divide-stone-200/70 overflow-hidden">
+          ${restaurant.hours.map(([d, h]) => `<div class="flex items-center justify-between px-4 py-3 text-[13px] font-bold">
+            <span class="text-ink">${d}</span>
+            <span class="${h === 'Closed' ? 'text-rose-500' : 'text-stone-500'}">${h}</span>
+          </div>`).join('')}
+        </div>
+        <p class="text-[11px] text-stone-400 font-medium mt-3">New Year's Day might affect these hours.</p>
+      `);
+    }
+
+    /* ---------------- Lightbox ---------------- */
+    function showLightbox(i) {
+      state.lightbox = (i + gallery.length) % gallery.length;
+      const g = gallery[state.lightbox];
+      $('#lightbox-img').src = g.img;
+      $('#lightbox-img').alt = g.caption;
+      $('#lightbox-caption').textContent = g.caption;
+      $('#lightbox-count').textContent = `${state.lightbox + 1} / ${gallery.length}`;
+      const lb = $('#lightbox');
+      lb.classList.remove('hidden');
+      requestAnimationFrame(() => lb.classList.remove('opacity-0'));
+    }
+    function hideLightbox() {
+      const lb = $('#lightbox');
+      lb.classList.add('opacity-0');
+      setTimeout(() => lb.classList.add('hidden'), 250);
+    }
+
+    /* ---------------- Events ---------------- */
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+
+      // Tabs
+      const tabBtn = t.closest('[data-tab], #avatar-btn');
+      if (tabBtn) {
+        state.tab = tabBtn.dataset.tab || 'profile';
+        $('#main').scrollTop = 0;
+        render();
+        return;
+      }
+
+      // Categories
+      const cat = t.closest('[data-cat]');
+      if (cat) {
+        state.category = cat.dataset.cat;
+        $('#main').scrollTop = 0;
+        render();
+        return;
+      }
+
+      // Photos
+      const photo = t.closest('[data-photo]');
+      if (photo) { showLightbox(+photo.dataset.photo); return; }
+      if (t.closest('#lightbox-close') || t.id === 'lightbox') { hideLightbox(); return; }
+      if (t.closest('#lightbox-prev')) { showLightbox(state.lightbox - 1); return; }
+      if (t.closest('#lightbox-next')) { showLightbox(state.lightbox + 1); return; }
+
+      // Favorites
+      const fav = t.closest('[data-fav]');
+      if (fav) {
+        const id = fav.dataset.fav;
+        if (state.favorites.has(id)) { state.favorites.delete(id); toast('Removed from favorites'); }
+        else { state.favorites.add(id); fav.classList.add('pop'); toast('Saved to favorites ❤️'); }
+        fav.classList.toggle('active', state.favorites.has(id));
+        if (state.favOnly) render();
+        return;
+      }
+
+      // Add to cart
+      const addR = t.closest('[data-add]');
+      if (addR) {
+        const m = menu.find(x => x.id === addR.dataset.add);
+        addToCart(m);
+        return;
+      }
+
+      // Header actions
+      if (t.closest('#location-btn')) { openLocation(); return; }
+      if (t.closest('#notif-btn')) { toast("You're all caught up 🔔"); return; }
+      if (t.closest('#filter-btn') || t.closest('#sort-pill')) { openFilters(); return; }
+      if (t.closest('#cart-open')) { openCart(); return; }
+      if (t.closest('#hours-btn')) { openHours(); return; }
+      if (t.closest('[data-copy-address]')) {
+        navigator.clipboard?.writeText(restaurant.address).catch(() => {});
+        toast('Address copied 📍');
+        return;
+      }
+      if (t.closest('#share-btn')) {
+        const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(restaurant.mapQuery);
+        navigator.clipboard?.writeText(url).catch(() => {});
+        toast('Google Maps link copied');
+        return;
+      }
+      if (t.closest('#more-reviews')) {
+        window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(restaurant.mapQuery), '_blank', 'noopener');
+        return;
+      }
+
+      // Sheet close
+      if (t.closest('[data-close-sheet]') || t.id === 'sheet-backdrop') { closeSheet(); return; }
+
+      // Sort options
+      const sortOpt = t.closest('[data-sort]');
+      if (sortOpt) {
+        state.sort = sortOpt.dataset.sort;
+        document.querySelectorAll('.sort-opt').forEach(b => {
+          const on = b.dataset.sort === state.sort;
+          b.className = `sort-opt py-3 px-3 rounded-2xl text-xs font-bold border transition ${on ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-stone-200 text-stone-600'}`;
+        });
+        return;
+      }
+
+      // Toggles
+      const toggle = t.closest('[data-toggle]');
+      if (toggle) {
+        const key = toggle.dataset.toggle;
+        state[key] = !state[key];
+        const knob = toggle.querySelector('span:last-child');
+        const track = knob.parentElement;
+        knob.classList.toggle('translate-x-4', state[key]);
+        track.classList.toggle(key === 'halalOnly' ? 'bg-emerald-500' : 'bg-brand-500', state[key]);
+        track.classList.toggle('bg-stone-300', !state[key]);
+        return;
+      }
+
+      if (t.closest('#apply-filters')) {
+        const active = state.sort !== 'popular' || state.favOnly;
+        $('#filter-dot').classList.toggle('hidden', !active);
+        closeSheet(); render();
+        toast('Filters applied');
+        return;
+      }
+      if (t.closest('#clear-filters')) {
+        state.sort = 'popular'; state.favOnly = false;
+        $('#filter-dot').classList.add('hidden');
+        closeSheet(); render();
+        return;
+      }
+
+      // Addresses
+      const addr = t.closest('[data-address]');
+      if (addr) {
+        state.address = +addr.dataset.address;
+        $('#location-label').textContent = addresses[state.address].label;
+        closeSheet();
+        toast(`Set to ${addresses[state.address].label}`);
+        return;
+      }
+
+      // Cart quantity
+      const qty = t.closest('[data-qty]');
+      if (qty) {
+        const item = state.cart.find(i => i.id === qty.dataset.id);
+        item.qty += +qty.dataset.qty;
+        if (item.qty <= 0) state.cart = state.cart.filter(i => i.id !== item.id);
+        updateCartBar();
+        openCart();
+        return;
+      }
+      if (t.closest('#checkout-btn')) {
+        state.cart = [];
+        state.activeOrder = true;
+        updateCartBar();
+        closeSheet();
+        state.tab = 'orders';
+        $('#main').scrollTop = 0;
+        render();
+        toast('Order placed! 🎉');
+        return;
+      }
+
+      // Misc
+      if (t.closest('#reset-btn')) {
+        state.category = 'All'; state.query = ''; state.favOnly = false; state.sort = 'popular';
+        $('#search-input').value = '';
+        $('#filter-dot').classList.add('hidden');
+        render();
+        return;
+      }
+      const reorderBtn = t.closest('[data-reorder]');
+      if (reorderBtn) { toast('Added favorites back to your bag'); state.tab = 'home'; render(); return; }
+    });
+
+    $('#search-input').addEventListener('input', (e) => {
+      state.query = e.target.value;
+      render();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ($('#lightbox').classList.contains('hidden')) return;
+      if (e.key === 'Escape') hideLightbox();
+      if (e.key === 'ArrowLeft') showLightbox(state.lightbox - 1);
+      if (e.key === 'ArrowRight') showLightbox(state.lightbox + 1);
+    });
+
+    render();
+    updateCartBar();
+  </script>
+</body>
+</html>
